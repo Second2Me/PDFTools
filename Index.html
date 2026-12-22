@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PDF Studio Lokal — Gabung, Pisah & Kelola PDF</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #273549;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #38bdf8;
+      --primary-hover: #0ea5e9;
+      --accent: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: rgba(15, 23, 42, 0.9);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.1rem;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.14);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      font-weight: 600;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      transition: 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      border-color: var(--primary);
+      background: #334155;
+    }
+
+    button.primary {
+      background: var(--primary);
+      color: #082f49;
+      border-color: transparent;
+      font-weight: 700;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    button.danger {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    main {
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 24px 20px 48px;
+      flex: 1;
+    }
+
+    .alert {
+      display: none;
+      margin-bottom: 18px;
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+      font-size: 0.92rem;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .tab {
+      background: var(--surface);
+      color: var(--muted);
+    }
+
+    .tab.active {
+      background: var(--primary);
+      color: #082f49;
+      border-color: transparent;
+      font-weight: 700;
+    }
+
+    .panel {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+    }
+
+    .panel.active { display: block; }
+
+    h2 {
+      margin: 0 0 6px;
+      font-size: 1.25rem;
+    }
+
+    .desc {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 28px 18px;
+      text-align: center;
+      background: rgba(15, 23, 42, 0.45);
+      cursor: pointer;
+      transition: 0.15s ease;
+      margin-bottom: 16px;
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--primary);
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    .dropzone input { display: none; }
+
+    .file-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .file-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.92rem;
+    }
+
+    .file-item-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: end;
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      flex: 1;
+      min-width: 200px;
+    }
+
+    input[type="text"], textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font: inherit;
+    }
+
+    .grid-thumbs {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 12px;
+      margin: 16px 0;
+    }
+
+    .thumb {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .thumb.deleted {
+      opacity: 0.45;
+      border-color: var(--danger);
+    }
+
+    .thumb canvas {
+      width: 100%;
+      height: auto;
+      border-radius: 6px;
+      background: #fff;
+      display: block;
+      margin-bottom: 8px;
+      transition: transform 0.2s ease;
+    }
+
+    .thumb-actions {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .meta-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+    }
+
+    .meta-card span {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .meta-card strong {
+      font-size: 1rem;
+    }
+
+    .status {
+      margin-top: 12px;
+      font-size: 0.9rem;
+      color: #7dd3fc;
+      min-height: 20px;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 14px 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    dialog {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--text);
+      max-width: 620px;
+      width: calc(100% - 32px);
+      padding: 22px;
+    }
+
+    dialog::backdrop { background: rgba(0, 0, 0, 0.65); }
+
+    pre {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 12px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 0.85rem;
+    }
+
+    .diag-list {
+      list-style: none;
+      padding: 0;
+      margin: 12px 0;
+      display: grid;
+      gap: 6px;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <span>PDF Studio Lokal</span>
+        <span class="badge">0 byte diunggah ke server</span>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="btnGuide">Panduan GitHub & Lokal</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="alert" id="cdnAlert">
+      Beberapa pustaka gagal dimuat dari CDN. Pastikan koneksi internet aktif atau letakkan file pustaka di folder lokal <code>./vendor/</code>.
+    </div>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="merge">Gabung PDF</button>
+      <button class="tab" data-tab="split">Pisah PDF</button>
+      <button class="tab" data-tab="edit">Putar & Hapus</button>
+      <button class="tab" data-tab="img2pdf">Gambar ke PDF</button>
+      <button class="tab" data-tab="pdf2img">PDF ke Gambar</button>
+      <button class="tab" data-tab="meta">Teks & Metadata</button>
+    </nav>
+
+    <!-- 1. GABUNG PDF -->
+    <section class="panel active" id="panel-merge">
+      <h2>Gabung PDF</h2>
+      <p class="desc">Pilih beberapa file PDF, atur urutannya, lalu gabungkan menjadi satu file di browser.</p>
+      <label class="dropzone" data-drop="mergeInput">
+        <input type="file" id="mergeInput" accept="application/pdf" multiple />
+        <strong>Klik atau seret file PDF ke sini</strong>
+        <div class="desc" style="margin:4px 0 0">Bisa pilih lebih dari satu file</div>
+      </label>
+      <div class="file-list" id="mergeList"></div>
+      <button class="primary" id="btnMerge" disabled>Gabungkan & Unduh</button>
+      <div class="status" id="mergeStatus"></div>
+    </section>
+
+    <!-- 2. PISAH PDF -->
+    <section class="panel" id="panel-split">
+      <h2>Pisah PDF</h2>
+      <p class="desc">Ekstrak rentang halaman (mis. <code>1-3, 5</code>) menjadi PDF baru atau pecah semua halaman ke ZIP.</p>
+      <label class="dropzone" data-drop="splitInput">
+        <input type="file" id="splitInput" accept="application/pdf" />
+        <strong>Klik atau seret satu file PDF</strong>
+      </label>
+      <div class="controls">
+        <label>
+          Rentang halaman
+          <input type="text" id="splitRanges" placeholder="Contoh: 1-2, 4, 6-8" />
+        </label>
+        <button class="primary" id="btnSplitRange" disabled>Ekstrak Rentang PDF</button>
+        <button id="btnSplitZip" disabled>Pecah Semua (ZIP)</button>
+      </div>
+      <div class="status" id="splitStatus"></div>
+    </section>
+
+    <!-- 3. PUTAR & HAPUS -->
+    <section class="panel" id="panel-edit">
+      <h2>Putar & Hapus Halaman</h2>
+      <p class="desc">Pratinjau halaman, rotasi 90° searah jarum jam, atau tandai halaman untuk dihapus.</p>
+      <label class="dropzone" data-drop="editInput">
+        <input type="file" id="editInput" accept="application/pdf" />
+        <strong>Klik atau seret file PDF</strong>
+      </label>
+      <div class="grid-thumbs" id="editThumbs"></div>
+      <button class="primary" id="btnSaveEdit" disabled>Simpan PDF Hasil Edit</button>
+      <div class="status" id="editStatus"></div>
+    </section>
+
+    <!-- 4. GAMBAR KE PDF -->
+    <section class="panel" id="panel-img2pdf">
+      <h2>Gambar ke PDF</h2>
+      <p class="desc">Gabungkan gambar JPG/PNG menjadi satu dokumen PDF (satu gambar per halaman).</p>
+      <label class="dropzone" data-drop="imgInput">
+        <input type="file" id="imgInput" accept="image/jpeg,image/png" multiple />
+        <strong>Klik atau seret gambar JPG/PNG</strong>
+      </label>
+      <div class="file-list" id="imgList"></div>
+      <button class="primary" id="btnImg2Pdf" disabled>Buat & Unduh PDF</button>
+      <div class="status" id="imgStatus"></div>
+    </section>
+
+    <!-- 5. PDF KE GAMBAR -->
+    <section class="panel" id="panel-pdf2img">
+      <h2>PDF ke Gambar</h2>
+      <p class="desc">Render setiap halaman PDF menjadi PNG dan unduh sekaligus dalam format ZIP.</p>
+      <label class="dropzone" data-drop="pdf2imgInput">
+        <input type="file" id="pdf2imgInput" accept="application/pdf" />
+        <strong>Klik atau seret file PDF</strong>
+      </label>
+      <button class="primary" id="btnPdf2Img" disabled>Render & Unduh ZIP</button>
+      <div class="grid-thumbs" id="pdf2imgPreview"></div>
+      <div class="status" id="pdf2imgStatus"></div>
+    </section>
+
+    <!-- 6. TEKS & METADATA -->
+    <section class="panel" id="panel-meta">
+      <h2>Teks & Metadata</h2>
+      <p class="desc">Lihat informasi dasar dokumen dan salin teks yang berhasil diekstrak.</p>
+      <label class="dropzone" data-drop="metaInput">
+        <input type="file" id="metaInput" accept="application/pdf" />
+        <strong>Klik atau seret file PDF</strong>
+      </label>
+      <div class="meta-grid" id="metaCards"></div>
+      <textarea id="metaText" rows="10" placeholder="Teks halaman akan muncul di sini..." readonly></textarea>
+      <div class="controls" style="margin-top:12px">
+        <button id="btnCopyText" disabled>Salin Semua Teks</button>
+      </div>
+      <div class="status" id="metaStatus"></div>
+    </section>
+  </main>
+
+  <footer>
+    PDF Studio Lokal — Siap untuk GitHub Pages & server lokal • Privasi terjaga (0 byte diunggah ke server)
+  </footer>
+
+  <dialog id="guideDialog">
+    <h3 style="margin-top:0">Panduan GitHub & Server Lokal</h3>
+    <p class="desc">Upload <code>index.html</code> ke repositori GitHub lalu aktifkan <strong>Settings → Pages</strong>. Untuk menjalankan di komputer:</p>
+    <pre>npx serve .
+# atau
+python3 -m http.server 8080</pre>
+    <ul class="diag-list" id="diagList"></ul>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+      <button type="button" id="btnDownloadReadme">Unduh README.md</button>
+      <button type="button" class="primary" id="btnCloseGuide">Tutup</button>
+    </div>
+  </dialog>
+
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    }
+
+    const checkLibs = () => {
+      const libs = {
+        "pdf-lib": Boolean(window.PDFLib),
+        "pdf.js": Boolean(window.pdfjsLib),
+        "JSZip": Boolean(window.JSZip),
+      };
+      const allOk = Object.values(libs).every(Boolean);
+      document.getElementById("cdnAlert").style.display = allOk ? "none" : "block";
+      document.getElementById("diagList").innerHTML = Object.entries(libs)
+        .map(([k, v]) => `<li>${v ? "✅" : "❌"} <strong>${k}</strong>: ${v ? "Siap" : "Tidak termuat"}</li>`)
+        .join("");
+    };
+    window.addEventListener("load", checkLibs);
+
+    // Tabs
+    document.querySelectorAll(".tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+        tab.classList.add("active");
+        document.getElementById("panel-" + tab.dataset.tab).classList.add("active");
+      });
+    });
+
+    // Drag & drop visual
+    document.querySelectorAll(".dropzone").forEach((zone) => {
+      ["dragenter", "dragover"].forEach((ev) =>
+        zone.addEventListener(ev, (e) => { e.preventDefault(); zone.classList.add("dragover"); })
+      );
+      ["dragleave", "drop"].forEach((ev) =>
+        zone.addEventListener(ev, () => zone.classList.remove("dragover"))
+      );
+    });
+
+    const downloadBlob = (bytes, filename, mime = "application/pdf") => {
+      const blob = bytes instanceof Blob ? bytes : new Blob([bytes], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    };
+
+    const formatBytes = (n) => {
+      if (n < 1024) return n + " B";
+      if (n < 1048576) return (n / 1024).toFixed(1) + " KB";
+      return (n / 1048576).toFixed(2) + " MB";
+    };
+
+    // 1. GABUNG PDF
+    let mergeFiles = [];
+    const mergeList = document.getElementById("mergeList");
+    const btnMerge = document.getElementById("btnMerge");
+
+    const renderMergeList = () => {
+      mergeList.innerHTML = "";
+      mergeFiles.forEach((file, idx) => {
+        const row = document.createElement("div");
+        row.className = "file-item";
+        row.innerHTML = `
+          <span>${idx + 1}. ${file.name} (${formatBytes(file.size)})</span>
+          <div class="file-item-actions">
+            <button type="button" data-move="-1" ${idx === 0 ? "disabled" : ""}>↑</button>
+            <button type="button" data-move="1" ${idx === mergeFiles.length - 1 ? "disabled" : ""}>↓</button>
+            <button type="button" class="danger" data-del="1">Hapus</button>
+          </div>`;
+        row.querySelectorAll("[data-move]").forEach((b) =>
+          b.addEventListener("click", () => {
+            const d = Number(b.dataset.move);
+            [mergeFiles[idx], mergeFiles[idx + d]] = [mergeFiles[idx + d], mergeFiles[idx]];
+            renderMergeList();
+          })
+        );
+        row.querySelector("[data-del]").addEventListener("click", () => {
+          mergeFiles.splice(idx, 1);
+          renderMergeList();
+        });
+        mergeList.appendChild(row);
+      });
+      btnMerge.disabled = mergeFiles.length < 2;
+    };
+
+    document.getElementById("mergeInput").addEventListener("change", (e) => {
+      mergeFiles = mergeFiles.concat(Array.from(e.target.files));
+      renderMergeList();
+      e.target.value = "";
+    });
+
+    btnMerge.addEventListener("click", async () => {
+      const status = document.getElementById("mergeStatus");
+      status.textContent = "Menggabungkan PDF...";
+      const merged = await PDFLib.PDFDocument.create();
+      for (const file of mergeFiles) {
+        const doc = await PDFLib.PDFDocument.load(await file.arrayBuffer());
+        const pages = await merged.copyPages(doc, doc.getPageIndices());
+        pages.forEach((p) => merged.addPage(p));
+      }
+      downloadBlob(await merged.save(), "gabungan.pdf");
+      status.textContent = "Selesai! File gabungan.pdf diunduh.";
+    });
+
+    // 2. PISAH PDF
+    let splitFile = null;
+    const btnSplitRange = document.getElementById("btnSplitRange");
+    const btnSplitZip = document.getElementById("btnSplitZip");
+
+    document.getElementById("splitInput").addEventListener("change", async (e) => {
+      splitFile = e.target.files[0] || null;
+      btnSplitRange.disabled = btnSplitZip.disabled = !splitFile;
+      if (!splitFile) return;
+      const doc = await PDFLib.PDFDocument.load(await splitFile.arrayBuffer());
+      document.getElementById("splitStatus").textContent = `Dimuat: ${splitFile.name} (${doc.getPageCount()} halaman)`;
+    });
+
+    const parseRanges = (str, max) => {
+      const set = new Set();
+      str.split(",").map((s) => s.trim()).filter(Boolean).forEach((part) => {
+        if (part.includes("-")) {
+          const [a, b] = part.split("-").map(Number);
+          for (let i = Math.max(1, a); i <= Math.min(max, b); i++) set.add(i - 1);
+        } else {
+          const n = Number(part);
+          if (n >= 1 && n <= max) set.add(n - 1);
+        }
+      });
+      return Array.from(set).sort((a, b) => a - b);
+    };
+
+    btnSplitRange.addEventListener("click", async () => {
+      const src = await PDFLib.PDFDocument.load(await splitFile.arrayBuffer());
+      const indices = parseRanges(document.getElementById("splitRanges").value, src.getPageCount());
+      if (!indices.length) return alert("Masukkan rentang halaman yang valid.");
+      const out = await PDFLib.PDFDocument.create();
+      (await out.copyPages(src, indices)).forEach((p) => out.addPage(p));
+      downloadBlob(await out.save(), "ekstrak-halaman.pdf");
+    });
+
+    btnSplitZip.addEventListener("click", async () => {
+      const status = document.getElementById("splitStatus");
+      status.textContent = "Membuat ZIP...";
+      const src = await PDFLib.PDFDocument.load(await splitFile.arrayBuffer());
+      const zip = new JSZip();
+      for (let i = 0; i < src.getPageCount(); i++) {
+        const out = await PDFLib.PDFDocument.create();
+        const [p] = await out.copyPages(src, [i]);
+        out.addPage(p);
+        zip.file(`halaman-${i + 1}.pdf`, await out.save());
+      }
+      downloadBlob(await zip.generateAsync({ type: "blob" }), "pecah-pdf.zip", "application/zip");
+      status.textContent = "ZIP berhasil diunduh.";
+    });
+
+    // 3. PUTAR & HAPUS
+    let editBytes = null;
+    let pageStates = [];
+    const editThumbs = document.getElementById("editThumbs");
+    const btnSaveEdit = document.getElementById("btnSaveEdit");
+
+    document.getElementById("editInput").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      editBytes = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: editBytes.slice(0) }).promise;
+      pageStates = Array.from({ length: pdf.numPages }, () => ({ rot: 0, deleted: false }));
+      editThumbs.innerHTML = "";
+
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const vp = page.getViewport({ scale: 0.35 });
+        const canvas = document.createElement("canvas");
+        canvas.width = vp.width;
+        canvas.height = vp.height;
+        await page.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise;
+
+        const card = document.createElement("div");
+        card.className = "thumb";
+        card.innerHTML = `
+          <div>Halaman ${i}</div>
+          <div class="thumb-actions">
+            <button type="button" class="rot">↻ 90°</button>
+            <button type="button" class="danger del">Hapus</button>
+          </div>`;
+        card.prepend(canvas);
+
+        card.querySelector(".rot").addEventListener("click", () => {
+          pageStates[i - 1].rot = (pageStates[i - 1].rot + 90) % 360;
+          canvas.style.transform = `rotate(${pageStates[i - 1].rot}deg)`;
+        });
+        card.querySelector(".del").addEventListener("click", () => {
+          pageStates[i - 1].deleted = !pageStates[i - 1].deleted;
+          card.classList.toggle("deleted", pageStates[i - 1].deleted);
+        });
+        editThumbs.appendChild(card);
+      }
+      btnSaveEdit.disabled = false;
+    });
+
+    btnSaveEdit.addEventListener("click", async () => {
+      const doc = await PDFLib.PDFDocument.load(editBytes.slice(0));
+      const keep = pageStates.map((s, idx) => ({ ...s, idx })).filter((s) => !s.deleted);
+      const out = await PDFLib.PDFDocument.create();
+      const copied = await out.copyPages(doc, keep.map((k) => k.idx));
+      copied.forEach((p, i) => {
+        p.setRotation(PDFLib.degrees((p.getRotation().angle + keep[i].rot) % 360));
+        out.addPage(p);
+      });
+      downloadBlob(await out.save(), "edit-pdf.pdf");
+      document.getElementById("editStatus").textContent = "PDF hasil edit diunduh.";
+    });
+
+    // 4. GAMBAR KE PDF
+    let imgFiles = [];
+    const imgList = document.getElementById("imgList");
+    const btnImg2Pdf = document.getElementById("btnImg2Pdf");
+
+    document.getElementById("imgInput").addEventListener("change", (e) => {
+      imgFiles = imgFiles.concat(Array.from(e.target.files));
+      imgList.innerHTML = imgFiles
+        .map((f, i) => `<div class="file-item"><span>${i + 1}. ${f.name}</span></div>`)
+        .join("");
+      btnImg2Pdf.disabled = imgFiles.length === 0;
+    });
+
+    btnImg2Pdf.addEventListener("click", async () => {
+      const doc = await PDFLib.PDFDocument.create();
+      for (const f of imgFiles) {
+        const bytes = await f.arrayBuffer();
+        const img = f.type === "image/png" ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
+        const page = doc.addPage([img.width, img.height]);
+        page.drawImage(img, { x: 0, y: 0, width: img.width, height: img.height });
+      }
+      downloadBlob(await doc.save(), "gambar-ke-pdf.pdf");
+      document.getElementById("imgStatus").textContent = "PDF berhasil dibuat.";
+    });
+
+    // 5. PDF KE GAMBAR
+    let pdf2imgFile = null;
+    const btnPdf2Img = document.getElementById("btnPdf2Img");
+
+    document.getElementById("pdf2imgInput").addEventListener("change", (e) => {
+      pdf2imgFile = e.target.files[0] || null;
+      btnPdf2Img.disabled = !pdf2imgFile;
+    });
+
+    btnPdf2Img.addEventListener("click", async () => {
+      const status = document.getElementById("pdf2imgStatus");
+      const preview = document.getElementById("pdf2imgPreview");
+      preview.innerHTML = "";
+      status.textContent = "Merender halaman...";
+
+      const pdf = await pdfjsLib.getDocument({ data: await pdf2imgFile.arrayBuffer() }).promise;
+      const zip = new JSZip();
+
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const vp = page.getViewport({ scale: 1.5 });
+        const canvas = document.createElement("canvas");
+        canvas.width = vp.width;
+        canvas.height = vp.height;
+        await page.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise;
+
+        const blob = await new Promise((res) => canvas.toBlob(res, "image/png"));
+        zip.file(`halaman-${i}.png`, blob);
+
+        const thumb = document.createElement("div");
+        thumb.className = "thumb";
+        const img = document.createElement("img");
+        img.src = URL.createObjectURL(blob);
+        img.style.width = "100%";
+        thumb.append(img, `Halaman ${i}`);
+        preview.appendChild(thumb);
+      }
+      downloadBlob(await zip.generateAsync({ type: "blob" }), "pdf-ke-gambar.zip", "application/zip");
+      status.textContent = `Selesai merender ${pdf.numPages} halaman.`;
+    });
+
+    // 6. TEKS & METADATA
+    document.getElementById("metaInput").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const buf = await file.arrayBuffer();
+      const doc = await PDFLib.PDFDocument.load(buf.slice(0), { ignoreEncryption: true });
+      const pdf = await pdfjsLib.getDocument({ data: buf.slice(0) }).promise;
+
+      const cards = [
+        ["Nama File", file.name],
+        ["Ukuran", formatBytes(file.size)],
+        ["Halaman", pdf.numPages],
+        ["Judul", doc.getTitle() || "-"],
+        ["Penulis", doc.getAuthor() || "-"],
+      ];
+      document.getElementById("metaCards").innerHTML = cards
+        .map(([k, v]) => `<div class="meta-card"><span>${k}</span><strong>${v}</strong></div>`)
+        .join("");
+
+      let text = "";
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        text += `--- Halaman ${i} ---\n` + content.items.map((it) => it.str).join(" ") + "\n\n";
+      }
+      const area = document.getElementById("metaText");
+      area.value = text.trim();
+      document.getElementById("btnCopyText").disabled = !area.value;
+    });
+
+    document.getElementById("btnCopyText").addEventListener("click", async () => {
+      await navigator.clipboard.writeText(document.getElementById("metaText").value);
+      document.getElementById("metaStatus").textContent = "Teks berhasil disalin ke clipboard.";
+    });
+
+    // Modal panduan
+    const guideDialog = document.getElementById("guideDialog");
+    document.getElementById("btnGuide").addEventListener("click", () => { checkLibs(); guideDialog.showModal(); });
+    document.getElementById("btnCloseGuide").addEventListener("click", () => guideDialog.close());
+    document.getElementById("btnDownloadReadme").addEventListener("click", () => {
+      const readme = `# PDF Studio Lokal\n\nAplikasi toolkit PDF 100% lokal di browser (0 byte diunggah ke server).\n\n## Menjalankan Lokal\n\`\`\`bash\nnpx serve .\n\`\`\`\n`;
+      downloadBlob(readme, "README.md", "text/markdown");
+    });
+  </script>
+</body>
+</html>
