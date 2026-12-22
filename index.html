@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PDF Studio Lokal — Gabung, Pisah & Kelola PDF</title>
+  <title>PDF Studio Lokal — Gabung, Pisah, Edit & Kelola PDF</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -234,7 +234,17 @@
       min-width: 200px;
     }
 
-    input[type="text"], textarea {
+    label.inline-check {
+      flex: 0 0 auto;
+      flex-direction: row;
+      align-items: center;
+      gap: 8px;
+      min-width: auto;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    input[type="text"], input[type="number"], textarea {
       width: 100%;
       padding: 10px 12px;
       border-radius: 8px;
@@ -373,6 +383,7 @@
       <button class="tab active" data-tab="merge">Gabung PDF</button>
       <button class="tab" data-tab="split">Pisah PDF</button>
       <button class="tab" data-tab="edit">Putar & Hapus</button>
+      <button class="tab" data-tab="annotate">Edit & Watermark</button>
       <button class="tab" data-tab="img2pdf">Gambar ke PDF</button>
       <button class="tab" data-tab="pdf2img">PDF ke Gambar</button>
       <button class="tab" data-tab="meta">Teks & Metadata</button>
@@ -424,7 +435,55 @@
       <div class="status" id="editStatus"></div>
     </section>
 
-    <!-- 4. GAMBAR KE PDF -->
+    <!-- 4. EDIT & WATERMARK -->
+    <section class="panel" id="panel-annotate">
+      <h2>Edit & Watermark PDF</h2>
+      <p class="desc">Tambahkan teks/watermark, sisipkan gambar/tanda tangan, nomor halaman, atau kotak blok (redaksi) secara lokal.</p>
+      <label class="dropzone" data-drop="annInput">
+        <input type="file" id="annInput" accept="application/pdf" />
+        <strong>Klik atau seret file PDF</strong>
+      </label>
+      <div class="controls">
+        <label>
+          Teks Watermark / Cap
+          <input type="text" id="annText" placeholder="Contoh: RAHASIA / DRAFT" />
+        </label>
+        <label>
+          Target Halaman (kosong = semua)
+          <input type="text" id="annPages" placeholder="Contoh: 1, 3-5" />
+        </label>
+      </div>
+      <div class="controls">
+        <label>
+          Gambar / Tanda Tangan (PNG/JPG, opsional)
+          <input type="file" id="annStamp" accept="image/png,image/jpeg" />
+        </label>
+        <label style="min-width:120px;flex:0.4">
+          Lebar Stamp (px)
+          <input type="number" id="annStampWidth" value="140" min="30" max="500" />
+        </label>
+      </div>
+      <div class="controls">
+        <label>
+          Kotak Redaksi / Blok (x,y,w,h dalam pt, opsional)
+          <input type="text" id="annRedact" placeholder="Contoh: 40, 700, 220, 28" />
+        </label>
+      </div>
+      <div class="controls">
+        <label class="inline-check">
+          <input type="checkbox" id="annPageNum" />
+          <span>Tambah nomor halaman (footer)</span>
+        </label>
+        <label class="inline-check">
+          <input type="checkbox" id="annDiagonal" checked />
+          <span>Watermark diagonal</span>
+        </label>
+      </div>
+      <button class="primary" id="btnApplyAnn" disabled>Terapkan & Unduh PDF</button>
+      <div class="status" id="annStatus"></div>
+    </section>
+
+    <!-- 5. GAMBAR KE PDF -->
     <section class="panel" id="panel-img2pdf">
       <h2>Gambar ke PDF</h2>
       <p class="desc">Gabungkan gambar JPG/PNG menjadi satu dokumen PDF (satu gambar per halaman).</p>
@@ -437,7 +496,7 @@
       <div class="status" id="imgStatus"></div>
     </section>
 
-    <!-- 5. PDF KE GAMBAR -->
+    <!-- 6. PDF KE GAMBAR -->
     <section class="panel" id="panel-pdf2img">
       <h2>PDF ke Gambar</h2>
       <p class="desc">Render setiap halaman PDF menjadi PNG dan unduh sekaligus dalam format ZIP.</p>
@@ -450,7 +509,7 @@
       <div class="status" id="pdf2imgStatus"></div>
     </section>
 
-    <!-- 6. TEKS & METADATA -->
+    <!-- 7. TEKS & METADATA -->
     <section class="panel" id="panel-meta">
       <h2>Teks & Metadata</h2>
       <p class="desc">Lihat informasi dasar dokumen dan salin teks yang berhasil diekstrak.</p>
@@ -518,13 +577,22 @@ python3 -m http.server 8080</pre>
       });
     });
 
-    // Drag & drop visual
+    // Drag & drop files
     document.querySelectorAll(".dropzone").forEach((zone) => {
+      const inputId = zone.dataset.drop;
+      const input = inputId ? document.getElementById(inputId) : null;
       ["dragenter", "dragover"].forEach((ev) =>
         zone.addEventListener(ev, (e) => { e.preventDefault(); zone.classList.add("dragover"); })
       );
       ["dragleave", "drop"].forEach((ev) =>
-        zone.addEventListener(ev, () => zone.classList.remove("dragover"))
+        zone.addEventListener(ev, (e) => {
+          e.preventDefault();
+          zone.classList.remove("dragover");
+          if (ev === "drop" && input && e.dataTransfer?.files?.length) {
+            input.files = e.dataTransfer.files;
+            input.dispatchEvent(new Event("change"));
+          }
+        })
       );
     });
 
@@ -542,6 +610,20 @@ python3 -m http.server 8080</pre>
       if (n < 1024) return n + " B";
       if (n < 1048576) return (n / 1024).toFixed(1) + " KB";
       return (n / 1048576).toFixed(2) + " MB";
+    };
+
+    const parseRanges = (str, max) => {
+      const set = new Set();
+      str.split(",").map((s) => s.trim()).filter(Boolean).forEach((part) => {
+        if (part.includes("-")) {
+          const [a, b] = part.split("-").map(Number);
+          for (let i = Math.max(1, a); i <= Math.min(max, b); i++) set.add(i - 1);
+        } else {
+          const n = Number(part);
+          if (n >= 1 && n <= max) set.add(n - 1);
+        }
+      });
+      return Array.from(set).sort((a, b) => a - b);
     };
 
     // 1. GABUNG PDF
@@ -608,20 +690,6 @@ python3 -m http.server 8080</pre>
       const doc = await PDFLib.PDFDocument.load(await splitFile.arrayBuffer());
       document.getElementById("splitStatus").textContent = `Dimuat: ${splitFile.name} (${doc.getPageCount()} halaman)`;
     });
-
-    const parseRanges = (str, max) => {
-      const set = new Set();
-      str.split(",").map((s) => s.trim()).filter(Boolean).forEach((part) => {
-        if (part.includes("-")) {
-          const [a, b] = part.split("-").map(Number);
-          for (let i = Math.max(1, a); i <= Math.min(max, b); i++) set.add(i - 1);
-        } else {
-          const n = Number(part);
-          if (n >= 1 && n <= max) set.add(n - 1);
-        }
-      });
-      return Array.from(set).sort((a, b) => a - b);
-    };
 
     btnSplitRange.addEventListener("click", async () => {
       const src = await PDFLib.PDFDocument.load(await splitFile.arrayBuffer());
@@ -705,7 +773,111 @@ python3 -m http.server 8080</pre>
       document.getElementById("editStatus").textContent = "PDF hasil edit diunduh.";
     });
 
-    // 4. GAMBAR KE PDF
+    // 4. EDIT & WATERMARK
+    let annFile = null;
+    const btnApplyAnn = document.getElementById("btnApplyAnn");
+
+    document.getElementById("annInput").addEventListener("change", (e) => {
+      annFile = e.target.files[0] || null;
+      btnApplyAnn.disabled = !annFile;
+      if (annFile) {
+        document.getElementById("annStatus").textContent = `Siap mengedit: ${annFile.name}`;
+      }
+    });
+
+    btnApplyAnn.addEventListener("click", async () => {
+      if (!annFile) return;
+      const status = document.getElementById("annStatus");
+      status.textContent = "Menerapkan perubahan...";
+
+      const doc = await PDFLib.PDFDocument.load(await annFile.arrayBuffer(), { ignoreEncryption: true });
+      const font = await doc.embedFont(PDFLib.StandardFonts.HelveticaBold);
+      const pages = doc.getPages();
+      const total = pages.length;
+
+      const rawPages = document.getElementById("annPages").value.trim();
+      const targetIndices = rawPages
+        ? new Set(parseRanges(rawPages, total))
+        : new Set(pages.map((_, i) => i));
+
+      const wmText = document.getElementById("annText").value.trim();
+      const addNum = document.getElementById("annPageNum").checked;
+      const diagonal = document.getElementById("annDiagonal").checked;
+
+      const stampFile = document.getElementById("annStamp").files[0];
+      let embeddedStamp = null;
+      if (stampFile) {
+        const sBytes = await stampFile.arrayBuffer();
+        embeddedStamp = stampFile.type === "image/png"
+          ? await doc.embedPng(sBytes)
+          : await doc.embedJpg(sBytes);
+      }
+      const stampW = Number(document.getElementById("annStampWidth").value) || 140;
+
+      const redactRaw = document.getElementById("annRedact").value.trim();
+      let redactRect = null;
+      if (redactRaw) {
+        const parts = redactRaw.split(",").map((n) => Number(n.trim()));
+        if (parts.length === 4 && parts.every((n) => Number.isFinite(n))) {
+          redactRect = parts;
+        }
+      }
+
+      pages.forEach((page, i) => {
+        const { width, height } = page.getSize();
+
+        if (targetIndices.has(i) && wmText) {
+          page.drawText(wmText, {
+            x: diagonal ? width * 0.18 : 36,
+            y: diagonal ? height * 0.45 : height - 48,
+            size: diagonal ? Math.min(width, height) * 0.08 : 14,
+            font,
+            color: PDFLib.rgb(0.85, 0.15, 0.15),
+            opacity: diagonal ? 0.18 : 0.75,
+            rotate: diagonal ? PDFLib.degrees(35) : PDFLib.degrees(0),
+          });
+        }
+
+        if (targetIndices.has(i) && embeddedStamp) {
+          const ratio = embeddedStamp.height / embeddedStamp.width;
+          const stampH = stampW * ratio;
+          page.drawImage(embeddedStamp, {
+            x: width - stampW - 36,
+            y: 44,
+            width: stampW,
+            height: stampH,
+            opacity: 0.9,
+          });
+        }
+
+        if (targetIndices.has(i) && redactRect) {
+          const [rx, ry, rw, rh] = redactRect;
+          page.drawRectangle({
+            x: rx,
+            y: ry,
+            width: rw,
+            height: rh,
+            color: PDFLib.rgb(0, 0, 0),
+          });
+        }
+
+        if (addNum) {
+          const label = `Halaman ${i + 1} / ${total}`;
+          page.drawText(label, {
+            x: width / 2 - 36,
+            y: 20,
+            size: 10,
+            font,
+            color: PDFLib.rgb(0.35, 0.35, 0.35),
+          });
+        }
+      });
+
+      downloadBlob(await doc.save(), "edit-watermark.pdf");
+      status.textContent = "Selesai! File edit-watermark.pdf diunduh.";
+    });
+
+    // 5. GAMBAR KE PDF
     let imgFiles = [];
     const imgList = document.getElementById("imgList");
     const btnImg2Pdf = document.getElementById("btnImg2Pdf");
@@ -730,7 +902,7 @@ python3 -m http.server 8080</pre>
       document.getElementById("imgStatus").textContent = "PDF berhasil dibuat.";
     });
 
-    // 5. PDF KE GAMBAR
+    // 6. PDF KE GAMBAR
     let pdf2imgFile = null;
     const btnPdf2Img = document.getElementById("btnPdf2Img");
 
@@ -771,7 +943,7 @@ python3 -m http.server 8080</pre>
       status.textContent = `Selesai merender ${pdf.numPages} halaman.`;
     });
 
-    // 6. TEKS & METADATA
+    // 7. TEKS & METADATA
     document.getElementById("metaInput").addEventListener("change", async (e) => {
       const file = e.target.files[0];
       if (!file) return;
